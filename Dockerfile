@@ -18,7 +18,6 @@ RUN groupadd --gid "${QUASSEL_GID}" quassel && \
 
 # You probably will want to configure some of these variables.
 # See: https://manpages.ubuntu.com/manpages/questing/man1/quassel.1.html#environment
-ENV QUASSEL_USE_TLS "false"
 ENV DB_BACKEND="SQLite"
 ENV AUTH_AUTHENTICATOR="Database"
 

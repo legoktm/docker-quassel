@@ -1,0 +1,68 @@
+# Podman Quadlet example for quassel-core.
+#
+# Rootless user unit: ~/.config/containers/systemd/quassel.container
+#
+# After copying:
+#   systemctl --user daemon-reload
+#   systemctl --user start quassel.service
+#   journalctl --user -u quassel.service -f
+#
+# Create the host directories and a TLS certificate/key pair first:
+#   mkdir -p ~/quassel-config ~/quassel-data
+#   openssl req -x509 -newkey rsa:4096 -sha256 -nodes \
+#     -keyout ~/quassel-config/quassel-key.pem \
+#     -out ~/quassel-config/quassel-cert.pem \
+#     -subj "/CN=quassel.example.com" \
+#     -addext "subjectAltName=DNS:quassel.example.com"
+#
+# Then configure the Quassel client with "Use SSL" enabled. It will show the
+# certificate fingerprint on first connect; verify/trust it there. Because
+# --require-ssl is set below, remote clients cannot connect without TLS.
+#
+# Add a user once with:
+#   podman run --rm -it \
+#     -v "$HOME/quassel-config:/opt/quassel/config:U" \
+#     -v "$HOME/quassel-data:/opt/quassel/sqlite-data:U" \
+#     ghcr.io/legoktm/quassel:latest \
+#     --config-from-environment --add-user
+
+[Unit]
+Description=Quassel Core
+Wants=network-online.target
+After=network-online.target
+
+[Container]
+ContainerName=quassel
+Image=ghcr.io/legoktm/quassel:latest
+
+PublishPort=4242:4242/tcp
+
+# Bind mounts from the host. :U chowns the host directories to the container's
+# mapped UID/GID so UID 62643 inside the container can write to them.
+Volume=%h/quassel-config:/opt/quassel/config:U
+Volume=%h/quassel-data:/opt/quassel/sqlite-data:U
+
+Environment=DB_BACKEND=SQLite
+
+# Image ENTRYPOINT already supplies --configdir=/opt/quassel/config
+# and --port=4242.
+Exec=--config-from-environment
+Exec=--loglevel=Info
+# Require TLS for remote (non-loopback) client connections and load the
+# certificate/key generated in the setup instructions above.
+Exec=--require-ssl
+Exec=--ssl-cert=/opt/quassel/config/quassel-cert.pem
+Exec=--ssl-key=/opt/quassel/config/quassel-key.pem
+
+# Hardening (the image already runs as non-root UID/GID 62643).
+DropCapability=ALL
+NoNewPrivileges=true
+
+# Optional: let podman-auto-update manage image updates.
+# AutoUpdate=registry
+
+[Service]
+Restart=on-failure
+
+[Install]
+WantedBy=default.target

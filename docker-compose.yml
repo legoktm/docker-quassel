@@ -6,39 +6,21 @@ services:
     restart: unless-stopped
     ports:
       - 4242:4242/tcp
-      - 113:10113/tcp
     command:
       # For more info, see: https://manpages.ubuntu.com/manpages/questing/man1/quassel.1.html#internal%20core%20options
       # NOTE: For adding users, you can do:
       # docker compose run --rm quassel-core --config-from-environment --add-user
       - '--config-from-environment'
-      - '--ident-daemon'
-      - '--ident-listen=::'
-      - '--strict-ident'
       - '--loglevel=Info'
       # - '--ssl-cert=/opt/quassel/config/YOUCERT.crt'
       # - '--ssl-key=/opt/quassel/config/YOURCERTKEY.key'
     volumes:
       - quassel_config:/opt/quassel/config
       - quassel_sqlite_data:/opt/quassel/sqlite-data
-      # For LDAPS, if you're using self-signed certs, you'll need to mount additional certs.
-      # My "ca-certificates" container can help with that.
-      # - ca_certificates:/etc/ssl/certs:ro
     environment:
       # See: https://manpages.ubuntu.com/manpages/questing/man1/quassel.1.html#environment
       DB_BACKEND: SQLite
-      # Uncomment if using LDAP auth:
-      # AUTH_AUTHENTICATOR: LDAP
-      # AUTH_LDAP_HOSTNAME: ldaps://ldap.yourdomain.invalid
-      # AUTH_LDAP_PORT: '636'
-      # AUTH_LDAP_BIND_DN: cn=XXX,dc=YOURDOMAIN,dc=INVALID
-      # AUTH_LDAP_BIND_PASSWORD: XXX
-      # AUTH_LDAP_BASE_DN: ou=XXX,ou=XXX,dc=YOURDOMAIN,dc=INVALID
-      # AUTH_LDAP_FILTER: (memberOf=cn=XXX,ou=XXX,ou=XXX,dc=YOURDOMAIN,dc=INVALID)
-      # AUTH_LDAP_UID_ATTRIBUTE: cn
 
 volumes:
   quassel_config: {}
   quassel_sqlite_data: {}
-  # ca_certificates:
-  #   external: true

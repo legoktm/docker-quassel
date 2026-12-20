@@ -9,21 +9,18 @@ LABEL maintainer="kalaksi@users.noreply.github.com"
 ENV QUASSEL_UID="62643"
 ENV QUASSEL_GID="62643"
 
+# Pre-create the volume mount points with the right ownership so named volumes
+# inherit it even under rootless Podman/Quadlet.
 RUN groupadd --gid "${QUASSEL_GID}" quassel && \
-    useradd --uid "${QUASSEL_UID}" --gid quassel --create-home --home-dir /opt/quassel --shell /usr/sbin/nologin quassel
+    useradd --uid "${QUASSEL_UID}" --gid quassel --create-home --home-dir /opt/quassel --shell /usr/sbin/nologin quassel && \
+    install -d -o "${QUASSEL_UID}" -g "${QUASSEL_GID}" \
+      /opt/quassel/config /opt/quassel/sqlite-data
 
 # You probably will want to configure some of these variables.
 # See: https://manpages.ubuntu.com/manpages/questing/man1/quassel.1.html#environment
 ENV QUASSEL_USE_TLS "false"
 ENV DB_BACKEND="SQLite"
 ENV AUTH_AUTHENTICATOR="Database"
-ENV AUTH_LDAP_HOSTNAME="ldap://localhost"
-ENV AUTH_LDAP_PORT="389"
-ENV AUTH_LDAP_BIND_DN=""
-ENV AUTH_LDAP_BIND_PASSWORD=""
-ENV AUTH_LDAP_BASE_DN=""
-ENV AUTH_LDAP_FILTER=""
-ENV AUTH_LDAP_UID_ATTRIBUTE="uid"
 
 FROM base AS builder
 ARG QUASSEL_VERSION="0.14.0"
@@ -41,8 +38,6 @@ RUN apt-get update && \
       libboost-dev \
       cmake \
       make \
-      libldap2-dev \
-      libsasl2-dev \
       libssl-dev \
       zlib1g-dev && \
     rm -rf /var/lib/apt/lists/*
@@ -78,7 +73,6 @@ RUN apt-get update && \
     apt-get install -y --no-install-recommends \
       ca-certificates \
       libboost-system1.83.0 \
-      libldap2 \
       libqt5core5t64 \
       libqt5network5t64 \
       libqt5sql5t64 \
@@ -90,10 +84,9 @@ RUN apt-get update && \
 
 COPY --from=builder /opt/ /opt/
 WORKDIR /opt/quassel
-# 10113 is the identd port, you probably want to redirect it to port 113
-EXPOSE 4242/tcp 10113/tcp
+EXPOSE 4242/tcp
 
 USER ${QUASSEL_UID}:${QUASSEL_GID}
 VOLUME ["/opt/quassel/config", "/opt/quassel/sqlite-data"]
 ENTRYPOINT ["/opt/quassel/bin/quasselcore", "--configdir=/opt/quassel/config", "--port=4242"]
-CMD ["--config-from-environment", "--strict-ident"]
+CMD ["--config-from-environment"]

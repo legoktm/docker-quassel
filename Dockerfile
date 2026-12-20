@@ -76,6 +76,7 @@ RUN cd /tmp && \
 FROM base
 RUN apt-get update && \
     apt-get install -y --no-install-recommends \
+      ca-certificates \
       libboost-system1.83.0 \
       libldap2 \
       libqt5core5t64 \

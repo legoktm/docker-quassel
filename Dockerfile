@@ -1,13 +1,16 @@
 # Copyright (c) 2022 kalaksi@users.noreply.github.com.
 # This work is licensed under the terms of the MIT license. For a copy, see <https://opensource.org/licenses/MIT>.
 
-FROM alpine:3.24.4 AS base
+FROM debian:trixie AS base
 
 LABEL maintainer="kalaksi@users.noreply.github.com"
 # Use a custom UID/GID instead of the default system UID which has a greater possibility
 # for collisions with the host and other containers.
 ENV QUASSEL_UID="62643"
 ENV QUASSEL_GID="62643"
+
+RUN groupadd --gid "${QUASSEL_GID}" quassel && \
+    useradd --uid "${QUASSEL_UID}" --gid quassel --create-home --home-dir /opt/quassel --shell /usr/sbin/nologin quassel
 
 # You probably will want to configure some of these variables.
 # See: https://manpages.ubuntu.com/manpages/questing/man1/quassel.1.html#environment
@@ -24,20 +27,25 @@ ENV AUTH_LDAP_UID_ATTRIBUTE="uid"
 
 FROM base AS builder
 ARG QUASSEL_VERSION="0.14.0"
-RUN apk add --no-cache --virtual=build-deps  \
+RUN apt-get update && \
+    apt-get install -y --no-install-recommends \
+      ca-certificates \
       git \
       gcc \
       g++ \
-      qt5-qtbase-dev \
-      qt5-qtscript-dev \
-      qt5-qttools-dev \
-      qt5-qtbase-sqlite \
-      boost-dev \
+      qtbase5-dev \
+      qtscript5-dev \
+      qttools5-dev \
+      qttools5-dev-tools \
+      libqt5sql5-sqlite \
+      libboost-dev \
       cmake \
       make \
-      openldap-dev && \
-    mkdir /opt/quassel && \
-    chown ${QUASSEL_UID}:${QUASSEL_GID} /opt/quassel
+      libldap2-dev \
+      libsasl2-dev \
+      libssl-dev \
+      zlib1g-dev && \
+    rm -rf /var/lib/apt/lists/*
 
 # For extra security, not running as root in the building phase either!
 USER ${QUASSEL_UID}:${QUASSEL_GID}
@@ -66,13 +74,18 @@ RUN cd /tmp && \
 
 # Leverage multi-stage building to remove the building layers and make the final image smaller.
 FROM base
-RUN apk add --no-cache --virtual=runtime-deps \
-      boost \
-      libldap \
-      qt5-qtbase \
-      qt5-qtbase-sqlite \
-      qt5-qtscript \
-      qt5-qttools
+RUN apt-get update && \
+    apt-get install -y --no-install-recommends \
+      libboost-system1.83.0 \
+      libldap2 \
+      libqt5core5t64 \
+      libqt5network5t64 \
+      libqt5sql5t64 \
+      libqt5sql5-sqlite \
+      libqt5script5 \
+      libqt5xml5t64 \
+      libssl3t64 && \
+    rm -rf /var/lib/apt/lists/*
 
 COPY --from=builder /opt/ /opt/
 WORKDIR /opt/quassel

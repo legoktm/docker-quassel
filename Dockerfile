@@ -21,11 +21,6 @@ ENV AUTH_LDAP_BIND_PASSWORD=""
 ENV AUTH_LDAP_BASE_DN=""
 ENV AUTH_LDAP_FILTER=""
 ENV AUTH_LDAP_UID_ATTRIBUTE="uid"
-ENV DB_PGSQL_USERNAME="quassel"
-ENV DB_PGSQL_PASSWORD=""
-ENV DB_PGSQL_HOSTNAME="localhost"
-ENV DB_PGSQL_PORT="5432"
-ENV DB_PGSQL_DATABASE="quassel"
 
 FROM base AS builder
 ARG QUASSEL_VERSION="0.14.0"
@@ -36,7 +31,6 @@ RUN apk add --no-cache --virtual=build-deps  \
       qt5-qtbase-dev \
       qt5-qtscript-dev \
       qt5-qttools-dev \
-      qt5-qtbase-postgresql \
       qt5-qtbase-sqlite \
       boost-dev \
       cmake \
@@ -77,7 +71,6 @@ RUN apk add --no-cache --virtual=runtime-deps \
       libldap \
       qt5-qtbase \
       qt5-qtbase-sqlite \
-      qt5-qtbase-postgresql \
       qt5-qtscript \
       qt5-qttools
 

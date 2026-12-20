@@ -57,7 +57,7 @@ RUN cd /tmp && \
     mkdir config sqlite-data && \
     cd build && \
     # Thanks goes out to JustJanne for providing an example of hardening the build.
-    CXXFLAGS="-D_FORTIFY_SOURCE=2 -Wp,-D_GLIBCXX_ASSERTIONS -fstack-protector-strong -fPIE -pie -Wl,-z,noexecstack -Wl,-z,now -Wl,-z,relro" \
+    CXXFLAGS="-D_FORTIFY_SOURCE=3 -Wp,-D_GLIBCXX_ASSERTIONS -fstack-protector-strong -fstack-clash-protection -fcf-protection=full -fPIE -pie -Wl,-z,noexecstack -Wl,-z,separate-code -Wl,-z,now -Wl,-z,relro" \
       cmake .. \
       -DCMAKE_INSTALL_PREFIX=/opt/quassel \
       -DWANT_CORE=ON \
